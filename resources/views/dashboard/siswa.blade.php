@@ -35,6 +35,46 @@
     </div>
 </div>
 
+@if(isset($daftarUjian) && count($daftarUjian) > 0)
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold text-primary">🖥️ Jadwal Ujian CBT Kelas Anda</div>
+    <div class="list-group list-group-flush">
+        @foreach($daftarUjian as $u)
+            @php
+                $now = \Carbon\Carbon::now('Asia/Jakarta');
+                $mulai = \Carbon\Carbon::parse($u->waktu_mulai, 'Asia/Jakarta');
+                $selesai = \Carbon\Carbon::parse($u->waktu_selesai, 'Asia/Jakarta');
+            @endphp
+            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="badge bg-warning text-dark me-1">{{ $u->nama_mapel }}</span>
+                    <strong class="text-dark">{{ $u->judul }}</strong>
+                    <div class="small text-muted">
+                        Jadwal: {{ $mulai->format('d M Y, H:i') }} s/d {{ $selesai->format('d M Y, H:i') }} WIB ({{ $u->durasi_menit }} Menit)
+                    </div>
+                </div>
+                <div>
+                    @if($u->status_sesi === 'selesai')
+                        <a href="{{ route('siswa.ujian.hasil', $u->id) }}" class="badge bg-success text-decoration-none py-2 px-3">✅ Selesai</a>
+                    @elseif($u->status_sesi === 'mengerjakan')
+                        <a href="{{ route('siswa.ujian.kerjakan', $u->id) }}" class="btn btn-sm btn-warning text-dark fw-bold">▶️ Lanjutkan</a>
+                    @elseif($now->lt($mulai))
+                        <span class="badge bg-secondary py-2 px-3">⏳ Belum Dimulai</span>
+                    @elseif($now->gt($selesai))
+                        <span class="badge bg-danger py-2 px-3">⛔ Terlewat</span>
+                    @else
+                        <a href="{{ route('siswa.ujian.kerjakan', $u->id) }}" class="btn btn-sm btn-primary fw-semibold"
+                           onclick="return confirm('Mulai ujian sekarang? Waktu hitung mundur ({{ $u->durasi_menit }} menit) akan langsung berjalan.')">
+                            🚀 Kerjakan
+                        </a>
+                    @endif
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
+
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white fw-bold text-danger">Daftar Tugas Kelas Anda</div>
     <div class="card-body p-0">

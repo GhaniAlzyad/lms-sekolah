@@ -65,7 +65,24 @@ class SiswaKelasController extends Controller
     ->orderBy('materi_tugas.created_at', 'desc')
     ->get();
 
-        return view('siswa.kelas_show', compact('mapel', 'kontens'));
+        $ujians = DB::table('ujians')
+            ->leftJoin('ujian_sesis', function ($join) {
+                $join->on('ujians.id', '=', 'ujian_sesis.ujian_id')
+                     ->where('ujian_sesis.siswa_id', '=', Auth::id());
+            })
+            ->where('ujians.mapel_id', $mapelId)
+            ->where('ujians.is_active', true)
+            ->select(
+                'ujians.*',
+                'ujian_sesis.status as status_sesi',
+                'ujian_sesis.nilai_pg',
+                'ujian_sesis.nilai_akhir',
+                DB::raw('(SELECT COUNT(*) FROM ujian_soals WHERE ujian_soals.ujian_id = ujians.id) as jumlah_soal')
+            )
+            ->orderBy('ujians.waktu_mulai', 'desc')
+            ->get();
+
+        return view('siswa.kelas_show', compact('mapel', 'kontens','ujians'));
     }
 
     // 2. Kirim atau Perbarui Jawaban Tugas Siswa

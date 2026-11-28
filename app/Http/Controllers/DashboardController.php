@@ -75,6 +75,7 @@ class DashboardController extends Controller
 
         $mapels = [];
         $tugasAktif = [];
+        $daftarUjian = [];
 
         if ($kelasSiswa) {
             // 2. Daftar Mapel di Kelasnya
@@ -101,6 +102,23 @@ class DashboardController extends Controller
                 )
                 ->orderBy('materi_tugas.deadline', 'asc')
                 ->get();
+
+            // 4. Daftar Ujian CBT Aktif di Kelasnya
+            $daftarUjian = DB::table('ujians')
+                ->join('mapels', 'ujians.mapel_id', '=', 'mapels.id')
+                ->leftJoin('ujian_sesis', function ($join) use ($siswaId) {
+                    $join->on('ujians.id', '=', 'ujian_sesis.ujian_id')
+                         ->where('ujian_sesis.siswa_id', '=', $siswaId);
+                })
+                ->where('mapels.kelas_id', $kelasSiswa->id)
+                ->where('ujians.is_active', true)
+                ->select(
+                    'ujians.*',
+                    'mapels.nama_mapel',
+                    'ujian_sesis.status as status_sesi'
+                )
+                ->orderBy('ujians.waktu_mulai', 'asc')
+                ->get();
         }
 
         // Hitung rekap kehadiran harian siswa (1 hari = 1 status)
@@ -119,6 +137,6 @@ class DashboardController extends Controller
             else $rekapHadir['Hadir']++;
         }
 
-        return view('dashboard.siswa', compact('kelasSiswa', 'mapels', 'tugasAktif', 'rekapHadir'));
+        return view('dashboard.siswa', compact('kelasSiswa', 'mapels', 'tugasAktif', 'daftarUjian', 'rekapHadir'));
     }
 }

@@ -6,6 +6,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AdminMasterController;
 use App\Http\Controllers\GuruKelasController;
 use App\Http\Controllers\SiswaKelasController;
+use App\Http\Controllers\GuruUjianController;
+use App\Http\Controllers\SiswaUjianController;
 
 // Halaman Awal langsung arahkan ke Login
 // Halaman Awal: cek apakah sudah login atau belum
@@ -84,10 +86,30 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/wali-kelas/rekap', [GuruKelasController::class, 'rekapWaliKelas'])->name('wali_kelas.rekap');
 
     Route::get('/wali-kelas/export-csv', [GuruKelasController::class, 'exportRekapWaliKelas'])->name('wali_kelas.export');
+
+    // Modul CBT Ujian Guru
+    Route::get('/kelas/{mapelId}/ujian', [GuruUjianController::class, 'index'])->name('ujian.index');
+    Route::post('/kelas/{mapelId}/ujian', [GuruUjianController::class, 'store'])->name('ujian.store');
+    Route::post('/ujian/{ujianId}/toggle-aktif', [GuruUjianController::class, 'toggleAktif'])->name('ujian.toggle_aktif');
+    Route::delete('/ujian/{ujianId}', [GuruUjianController::class, 'destroy'])->name('ujian.destroy');
+    Route::put('/ujian/{ujianId}', [GuruUjianController::class, 'update'])->name('ujian.update');
+
+    // Bank Soal Ujian
+    Route::get('/ujian/{ujianId}/soal', [GuruUjianController::class, 'kelolaSoal'])->name('ujian.soal');
+    Route::post('/ujian/{ujianId}/soal', [GuruUjianController::class, 'storeSoal'])->name('ujian.soal.store');
+    Route::delete('/ujian/soal/{soalId}', [GuruUjianController::class, 'destroySoal'])->name('ujian.soal.destroy');
+    
 });
 
 Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'siswa'])->name('dashboard');
     Route::get('/kelas/{mapelId}', [SiswaKelasController::class, 'show'])->name('kelas.show');
     Route::post('/tugas/{tugasId}/kumpul', [SiswaKelasController::class, 'kumpulTugas'])->name('tugas.kumpul');
+
+    // Modul CBT Ujian Siswa
+    Route::get('/ujian/{ujianId}/kerjakan', [SiswaUjianController::class, 'kerjakan'])->name('ujian.kerjakan');
+    Route::post('/ujian/{ujianId}/simpan-jawaban', [SiswaUjianController::class, 'simpanJawaban'])->name('ujian.simpan_jawaban');
+    Route::post('/ujian/{ujianId}/pelanggaran', [SiswaUjianController::class, 'catatPelanggaran'])->name('ujian.pelanggaran');
+    Route::post('/ujian/{ujianId}/selesai', [SiswaUjianController::class, 'selesai'])->name('ujian.selesai');
+    Route::get('/ujian/{ujianId}/hasil', [SiswaUjianController::class, 'hasil'])->name('ujian.hasil');
 });

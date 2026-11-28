@@ -25,6 +25,60 @@
     </div>
 @endif
 
+{{-- Daftar Ujian Berbasis Komputer (CBT) --}}
+@if(isset($ujians) && $ujians->count() > 0)
+<div class="mb-4">
+    <h6 class="fw-bold text-dark mb-2">🖥️ Ujian Berbasis Komputer (CBT)</h6>
+    @foreach($ujians as $u)
+        @php
+            $now = \Carbon\Carbon::now('Asia/Jakarta');
+            $mulai = \Carbon\Carbon::parse($u->waktu_mulai, 'Asia/Jakarta');
+            $selesai = \Carbon\Carbon::parse($u->waktu_selesai, 'Asia/Jakarta');
+        @endphp
+        <div class="card border-0 border-start border-4 border-warning shadow-sm mb-2">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge bg-warning text-dark">🖥️ Ujian CBT</span>
+                        <span class="badge bg-light text-dark border">⏱️ {{ $u->durasi_menit }} Menit</span>
+                        <span class="badge bg-light text-dark border">📋 {{ $u->jumlah_soal }} Soal</span>
+                    </div>
+                    <h6 class="fw-bold mb-1">{{ $u->judul }}</h6>
+                    @if($u->deskripsi)
+                        <div class="small text-muted mb-1">{{ $u->deskripsi }}</div>
+                    @endif
+                    <div class="small text-muted">
+                        Jadwal: <strong>{{ $mulai->format('d M Y, H:i') }}</strong> s/d <strong>{{ $selesai->format('d M Y, H:i') }} WIB</strong>
+                    </div>
+                </div>
+
+                <div>
+                    @if($u->status_sesi === 'selesai')
+                        <a href="{{ route('siswa.ujian.hasil', $u->id) }}" class="btn btn-sm btn-success fw-semibold">
+                            ✅ Selesai • Lihat Ringkasan
+                        </a>
+                    @elseif($u->status_sesi === 'mengerjakan')
+                        <a href="{{ route('siswa.ujian.kerjakan', $u->id) }}" class="btn btn-sm btn-warning text-dark fw-bold">
+                            ▶️ Lanjutkan Ujian
+                        </a>
+                    @elseif($now->lt($mulai))
+                        <span class="badge bg-secondary py-2 px-3">⏳ Belum Dimulai</span>
+                    @elseif($now->gt($selesai))
+                        <span class="badge bg-danger py-2 px-3">⛔ Waktu Habis</span>
+                    @else
+                        <a href="{{ route('siswa.ujian.kerjakan', $u->id) }}" class="btn btn-sm btn-primary fw-semibold"
+                           onclick="return confirm('Mulai ujian sekarang? Waktu hitung mundur ({{ $u->durasi_menit }} menit) akan langsung berjalan.')">
+                            🚀 Mulai Ujian
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endforeach
+</div>
+@endif
+
+{{-- Daftar Materi & Tugas --}}
 @forelse($kontens as $k)
 @php
     $now = \Carbon\Carbon::now('Asia/Jakarta');

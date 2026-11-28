@@ -6,7 +6,10 @@
         <span class="badge bg-info text-dark mb-1">{{ $mapel->unit }} • {{ $mapel->nama_kelas }}</span>
         <h4 class="fw-bold mb-0">{{ $mapel->nama_mapel }}</h4>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ route('guru.ujian.index', $mapel->id) }}" class="btn btn-sm btn-warning text-dark fw-semibold">
+            🖥️ Ujian / CBT
+        </a>
         <a href="{{ route('guru.presensi.index', $mapel->id) }}" class="btn btn-sm btn-outline-primary">
             📋 Presensi Kelas
         </a>
@@ -18,6 +21,9 @@
 
 @if(session('success'))
     <div class="alert alert-success py-2 small">{{ session('success') }}</div>
+@endif
+@if(session('error'))
+    <div class="alert alert-danger py-2 small">{{ session('error') }}</div>
 @endif
 @if($errors->any())
     <div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>
@@ -48,7 +54,7 @@
                     </div>
                     <div class="mb-2">
                         <label class="form-label small fw-semibold">Link Lampiran (Drive / YouTube / Colab)</label>
-                        <input type="url" name="link_lampiran" class="form-control form-control-sm" placeholder="https://...">
+                        <input type="text" name="link_lampiran" class="form-control form-control-sm" placeholder="https://...">
                     </div>
                     <div class="mb-3" x-show="tipeKonten === 'tugas'">
                         <label class="form-label small fw-semibold text-danger">Batas Waktu (Deadline)</label>
@@ -79,22 +85,22 @@
                             Edit
                         </button>
                         @php
-    $adaPengumpulan = ($k->tipe === 'tugas') && (($k->jumlah_pengumpulan ?? 0) > 0);
-@endphp
+                            $adaPengumpulan = ($k->tipe === 'tugas') && (($k->jumlah_pengumpulan ?? 0) > 0);
+                        @endphp
 
-<form action="{{ route('guru.konten.destroy', $k->id) }}" method="POST" class="d-inline"
-      onsubmit="return {{ $adaPengumpulan
-          ? "confirm('⚠️ PERINGATAN KERAS!\\n\\nTugas ini sudah dikumpulkan oleh {$k->jumlah_pengumpulan} siswa ({$k->jumlah_dinilai} sudah dinilai).\\nMenghapus tugas ini akan MENGHAPUS PERMANEN seluruh jawaban dan nilai siswa tersebut!\\n\\nYakin tetap ingin menghapus?')"
-          : "confirm('Hapus " . $k->tipe . " ini?')" }}">
-    @csrf
-    @method('DELETE')
-    @if($adaPengumpulan)
-        <input type="hidden" name="paksa_hapus" value="1">
-    @endif
-    <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
-        🗑️ Hapus
-    </button>
-</form>
+                        <form action="{{ route('guru.konten.destroy', $k->id) }}" method="POST" class="d-inline"
+                              onsubmit="return {{ $adaPengumpulan
+                                  ? "confirm('⚠️ PERINGATAN KERAS!\\n\\nTugas ini sudah dikumpulkan oleh {$k->jumlah_pengumpulan} siswa ({$k->jumlah_dinilai} sudah dinilai).\\nMenghapus tugas ini akan MENGHAPUS PERMANEN seluruh jawaban dan nilai siswa tersebut!\\n\\nYakin tetap ingin menghapus?')"
+                                  : "confirm('Hapus " . $k->tipe . " ini?')" }}">
+                            @csrf
+                            @method('DELETE')
+                            @if($adaPengumpulan)
+                                <input type="hidden" name="paksa_hapus" value="1">
+                            @endif
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Hapus">
+                                🗑️ Hapus
+                            </button>
+                        </form>
                     </div>
                 </div>
 
@@ -106,8 +112,8 @@
                 {{-- Baris 3: Footer Kartu (Lampiran, Deadline, & Tombol Periksa Jawaban) --}}
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        @if($k->link_lampiran)
-                        <a href="{{ $k->link_lampiran }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        @if($k->link_lampiran && preg_match('~^https?://~i', $k->link_lampiran))
+                        <a href="{{ $k->link_lampiran }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
                             📎 Buka Lampiran
                         </a>
                         @endif
@@ -121,19 +127,18 @@
 
                     @if($k->tipe === 'tugas')
                     <a href="{{ route('guru.tugas.nilai', $k->id) }}" class="btn btn-sm btn-success fw-semibold">
-                        Periksa Jawaban ({{ $k->jumlah_kumpul ?? 0 }} Masuk
+                        Periksa Jawaban ({{ $k->jumlah_pengumpulan ?? $k->jumlah_kumpul ?? 0 }} Masuk)
                     </a>
                     @endif
                 </div>
             </div>
         </div>
         @empty
-
         <div class="alert alert-light border text-center text-muted py-4">
             Belum ada materi atau tugas yang dibagikan di kelas ini.
         </div>
-    @endforelse
-</div>
+        @endforelse
+    </div>
 </div>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
@@ -164,7 +169,7 @@
                 </div>
                 <div class="mb-2">
                     <label class="form-label small fw-semibold">Link Lampiran</label>
-                    <input type="url" name="link_lampiran" class="form-control form-control-sm" value="{{ $k->link_lampiran }}">
+                    <input type="text" name="link_lampiran" class="form-control form-control-sm" value="{{ $k->link_lampiran }}">
                 </div>
                 <div class="mb-2" x-show="tipeEdit === 'tugas'">
                     <label class="form-label small fw-semibold text-danger">Batas Waktu (Deadline)</label>
