@@ -51,24 +51,28 @@ class GuruUjianController extends Controller
             'waktu_selesai.after' => 'Waktu selesai harus lebih akhir daripada waktu mulai.',
         ]);
 
-        $now = Carbon::now('Asia/Jakarta')->toDateTimeString();
+        try {
+            $now = Carbon::now('Asia/Jakarta')->toDateTimeString();
 
-        $ujianId = DB::table('ujians')->insertGetId([
-            'mapel_id'        => $mapelId,
-            'judul'           => $request->judul,
-            'deskripsi'       => $request->deskripsi,
-            'waktu_mulai'     => Carbon::parse($request->waktu_mulai, 'Asia/Jakarta')->toDateTimeString(),
-            'waktu_selesai'   => Carbon::parse($request->waktu_selesai, 'Asia/Jakarta')->toDateTimeString(),
-            'durasi_menit'    => $request->durasi_menit,
-            'acak_soal'       => $request->has('acak_soal'),
-            'tampilkan_nilai' => $request->has('tampilkan_nilai'),
-            'is_active'       => false, // Default Draft sampai soal siap
-            'created_at'      => $now,
-            'updated_at'      => $now,
-        ]);
+            $ujianId = DB::table('ujians')->insertGetId([
+                'mapel_id'        => $mapelId,
+                'judul'           => $request->judul,
+                'deskripsi'       => $request->deskripsi,
+                'waktu_mulai'     => Carbon::parse($request->waktu_mulai, 'Asia/Jakarta')->toDateTimeString(),
+                'waktu_selesai'   => Carbon::parse($request->waktu_selesai, 'Asia/Jakarta')->toDateTimeString(),
+                'durasi_menit'    => $request->durasi_menit,
+                'acak_soal'       => $request->has('acak_soal'),
+                'tampilkan_nilai' => $request->has('tampilkan_nilai'),
+                'is_active'       => false,
+                'created_at'      => $now,
+                'updated_at'      => $now,
+            ]);
 
-        return redirect()->route('guru.ujian.soal', $ujianId)
-            ->with('success', 'Jadwal ujian berhasil dibuat. Silakan tambahkan butir soal.');
+            return redirect()->route('guru.ujian.soal', $ujianId)
+                ->with('success', 'Jadwal ujian berhasil dibuat. Silakan tambahkan butir soal.');
+        } catch (\Throwable $e) {
+            return back()->withInput()->with('error', 'Gagal menyimpan ujian: ' . $e->getMessage());
+        }
     }
 
     // 2b. Perbarui Pengaturan & Jadwal Ujian

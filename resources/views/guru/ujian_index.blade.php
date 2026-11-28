@@ -25,37 +25,37 @@
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white fw-bold">➕ Buat Jadwal Ujian Baru</div>
     <div class="card-body">
-        <form action="{{ route('guru.ujian.store', $mapel->id) }}" method="POST">
+        <form action="{{ route('guru.ujian.store', $mapel->id) }}" method="POST" novalidate>
             @csrf
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label small fw-semibold">Judul Ujian <span class="text-danger">*</span></label>
-                    <input type="text" name="judul" class="form-control form-control-sm" placeholder="Contoh: Penilaian Tengah Semester (PTS)" required>
+                    <input type="text" name="judul" class="form-control form-control-sm" value="{{ old('judul') }}" placeholder="Contoh: Penilaian Tengah Semester (PTS)" required>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small fw-semibold">Durasi (Menit) <span class="text-danger">*</span></label>
-                    <input type="number" name="durasi_menit" class="form-control form-control-sm" value="60" min="1" max="300" required>
+                    <input type="number" name="durasi_menit" class="form-control form-control-sm" value="{{ old('durasi_menit', 60) }}" min="1" max="300" required>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small fw-semibold">Waktu Mulai (WIB) <span class="text-danger">*</span></label>
-                    <input type="datetime-local" name="waktu_mulai" class="form-control form-control-sm" required>
+                    <input type="datetime-local" name="waktu_mulai" class="form-control form-control-sm" value="{{ old('waktu_mulai') }}" required>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small fw-semibold">Waktu Selesai (WIB) <span class="text-danger">*</span></label>
-                    <input type="datetime-local" name="waktu_selesai" class="form-control form-control-sm" required>
+                    <input type="datetime-local" name="waktu_selesai" class="form-control form-control-sm" value="{{ old('waktu_selesai') }}" required>
                 </div>
                 <div class="col-12">
                     <label class="form-label small fw-semibold">Tata Tertib / Instruksi Ujian (Opsional)</label>
-                    <textarea name="deskripsi" rows="2" class="form-control form-control-sm" placeholder="Contoh: Kerjakan dengan jujur. Dilarang membuka tab lain selama ujian berlangsung."></textarea>
+                    <textarea name="deskripsi" rows="2" class="form-control form-control-sm" placeholder="Contoh: Kerjakan dengan jujur. Dilarang membuka tab lain selama ujian berlangsung.">{{ old('deskripsi') }}</textarea>
                 </div>
                 <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="d-flex gap-4">
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="acak_soal" id="acakSoal" checked>
+                            <input class="form-check-input" type="checkbox" name="acak_soal" id="acakSoal" {{ old('acak_soal', true) ? 'checked' : '' }}>
                             <label class="form-check-label small" for="acakSoal">Acak urutan soal per siswa</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="tampilkan_nilai" id="tampilNilai" checked>
+                            <input class="form-check-input" type="checkbox" name="tampilkan_nilai" id="tampilNilai" {{ old('tampilkan_nilai', true) ? 'checked' : '' }}>
                             <label class="form-check-label small" for="tampilNilai">Tampilkan skor PG setelah selesai</label>
                         </div>
                     </div>

@@ -1,4 +1,4 @@
-W@extends('layouts.app')
+@extends('layouts.app')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-start mb-4">
