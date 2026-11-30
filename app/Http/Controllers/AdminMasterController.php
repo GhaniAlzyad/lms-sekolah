@@ -250,8 +250,31 @@ class AdminMasterController extends Controller
     }
 
     // --- 4. PLOTTING MATA PELAJARAN ---
+    // ==========================================
+    // CRUD MATA PELAJARAN (MULTI-KELAS PLOTTING)
+    // ==========================================
     public function mapelIndex()
     {
+        $mapels = DB::table('mapels')
+            ->join('units', 'mapels.unit_id', '=', 'units.id')
+            ->join('kelas', 'mapels.kelas_id', '=', 'kelas.id')
+            ->join('users', 'mapels.guru_id', '=', 'users.id')
+            ->select(
+                'mapels.*',
+                'units.singkatan as unit',
+                'kelas.nama_kelas',
+                'users.name as nama_guru'
+            )
+            ->orderBy('units.id')
+            ->orderBy('mapels.nama_mapel')
+            ->orderBy('kelas.nama_kelas')
+            ->get();
+
+        $gurus = DB::table('users')
+            ->where('role', 'guru')
+            ->orderBy('name')
+            ->get();
+
         $kelasList = DB::table('kelas')
             ->join('units', 'kelas.unit_id', '=', 'units.id')
             ->select('kelas.*', 'units.singkatan as unit')
@@ -259,40 +282,67 @@ class AdminMasterController extends Controller
             ->orderBy('kelas.nama_kelas')
             ->get();
 
-        $gurus = DB::table('users')->where('role', 'guru')->orderBy('name')->get();
-
-        $mapels = DB::table('mapels')
-            ->join('units', 'mapels.unit_id', '=', 'units.id')
-            ->join('kelas', 'mapels.kelas_id', '=', 'kelas.id')
-            ->join('users', 'mapels.guru_id', '=', 'users.id')
-            ->select('mapels.*', 'units.singkatan as unit', 'kelas.nama_kelas', 'users.name as nama_guru')
-            ->orderBy('units.id')
-            ->orderBy('kelas.nama_kelas')
-            ->get();
-
-        return view('admin.mapel', compact('kelasList', 'gurus', 'mapels'));
+        return view('admin.mapel', compact('mapels', 'gurus', 'kelasList'));
     }
 
     public function mapelStore(Request $request)
     {
         $request->validate([
-            'kelas_id' => 'required|exists:kelas,id',
-            'guru_id' => 'required|exists:users,id',
-            'nama_mapel' => 'required|string|max:100',
+            'nama_mapel' => 'required|string|max:150',
+            'guru_id'    => 'required|exists:users,id',
+            'kelas_ids'  => 'required|array|min:1',
+            'kelas_ids.*'=> 'exists:kelas,id',
+        ], [
+            'nama_mapel.required' => 'Nama mata pelajaran wajib diisi.',
+            'guru_id.required'    => 'Silakan pilih guru pengampu.',
+            'kelas_ids.required'  => 'Pilih minimal satu kelas untuk mata pelajaran ini.',
+            'kelas_ids.min'       => 'Pilih minimal satu kelas untuk mata pelajaran ini.',
         ]);
 
-        $kelas = DB::table('kelas')->where('id', $request->kelas_id)->first();
+        $namaMapel = trim($request->nama_mapel);
+        $now = now('Asia/Jakarta')->toDateTimeString();
 
-        DB::table('mapels')->insert([
-            'unit_id' => $kelas->unit_id,
-            'kelas_id' => $kelas->id,
-            'guru_id' => $request->guru_id,
-            'nama_mapel' => $request->nama_mapel,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // Ambil data kelas beserta unit_id-nya secara otomatis
+        $kelasTerpilih = DB::table('kelas')
+            ->whereIn('id', $request->kelas_ids)
+            ->get();
 
-        return back()->with('success', 'Mata Pelajaran berhasil di-plotting.');
+        $berhasil = 0;
+        $dilewati = 0;
+
+        foreach ($kelasTerpilih as $kls) {
+            // Cek agar tidak terjadi duplikasi mapel yang sama di kelas yang sama
+            $sudahAda = DB::table('mapels')
+                ->where('kelas_id', $kls->id)
+                ->whereRaw('LOWER(nama_mapel) = ?', [mb_strtolower($namaMapel)])
+                ->exists();
+
+            if ($sudahAda) {
+                $dilewati++;
+                continue;
+            }
+
+            DB::table('mapels')->insert([
+                'unit_id'    => $kls->unit_id,
+                'kelas_id'   => $kls->id,
+                'guru_id'    => $request->guru_id,
+                'nama_mapel' => $namaMapel,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $berhasil++;
+        }
+
+        if ($berhasil === 0) {
+            return back()->withInput()->with('error', "Mata pelajaran \"{$namaMapel}\" sudah terdaftar di semua kelas yang dipilih.");
+        }
+
+        $pesan = "Berhasil mem-plotting \"{$namaMapel}\" ke {$berhasil} kelas.";
+        if ($dilewati > 0) {
+            $pesan .= " ({$dilewati} kelas dilewati karena mapel tersebut sudah ada).";
+        }
+
+        return back()->with('success', $pesan);
     }
 
     public function mapelDestroy($id)

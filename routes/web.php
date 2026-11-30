@@ -104,6 +104,12 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::post('/ujian/{ujianId}/soal', [GuruUjianController::class, 'storeSoal'])->name('ujian.soal.store');
     Route::put('/ujian/soal/{soalId}', [GuruUjianController::class, 'updateSoal'])->name('ujian.soal.update');
     Route::delete('/ujian/soal/{soalId}', [GuruUjianController::class, 'destroySoal'])->name('ujian.soal.destroy');
+
+    // Hasil Ujian, Koreksi Esai, Reset Sesi & Export Nilai CBT
+    Route::get('/ujian/{ujianId}/hasil', [GuruUjianController::class, 'hasilUjian'])->name('ujian.hasil');
+    Route::post('/ujian/sesi/{sesiId}/koreksi-esai', [GuruUjianController::class, 'simpanKoreksiEsai'])->name('ujian.koreksi_esai');
+    Route::delete('/ujian/sesi/{sesiId}/reset', [GuruUjianController::class, 'resetSesi'])->name('ujian.reset_sesi');
+    Route::get('/ujian/{ujianId}/export', [GuruUjianController::class, 'exportHasil'])->name('ujian.export');
 });
 
 // ==========================================

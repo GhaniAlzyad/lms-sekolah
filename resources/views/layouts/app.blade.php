@@ -5,6 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>E-Learning ARROJA</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Letakkan di dalam tag <head> pada layouts/app.blade.php -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+    body {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background-color: #f3f7f5;
+        background-image:
+            radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 45%),
+            radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.06) 0px, transparent 45%);
+        color: #1e293b;
+        min-height: 100vh;
+    }
+    .navbar {
+        background: linear-gradient(90deg, #064e3b 0%, #0f5132 55%, #157347 100%) !important;
+        box-shadow: 0 4px 14px rgba(6, 78, 59, 0.14);
+    }
+    .card {
+        border-radius: 0.9rem;
+    }
+    .btn {
+        border-radius: 0.55rem;
+    }
+</style>
 </head>
 <body class="bg-light">
     @auth
