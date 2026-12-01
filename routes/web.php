@@ -23,12 +23,14 @@ Route::get('/', function () {
 // Guest (Belum Login)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('login.post');
 });
 
 // Ganti Password & Logout
 Route::post('/ganti-password', [AuthController::class, 'changePassword'])
-    ->middleware('auth')
+    ->middleware(['auth', 'throttle:5,1'])
     ->name('password.change');
 
 Route::post('/logout', [AuthController::class, 'logout'])

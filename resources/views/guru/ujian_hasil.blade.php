@@ -31,7 +31,7 @@
 
 @php
     $selesaiList = $siswas->where('status', 'selesai')->map(function ($item) {
-        $item->nilai_tampil = $item->nilai ?? $item->nilai_akhir ?? $item->skor ?? 0;
+        $item->nilai_tampil = $item->nilai_akhir ?? $item->nilai_pg ?? $item->nilai ?? 0;
         return $item;
     });
     $rataRata = $selesaiList->count() > 0 ? round($selesaiList->avg('nilai_tampil'), 1) : 0;
@@ -77,7 +77,7 @@
 @if($adaEsai)
 <div class="alert alert-info py-2 small shadow-sm mb-3">
     <i class="bi bi-info-circle-fill me-1"></i>
-    Ujian ini memiliki <strong>soal Esai</strong>. Klik tombol <strong>Detail / Koreksi</strong> pada siswa yang telah selesai untuk memberikan skor esai secara manual.
+    Ujian ini memiliki <strong>soal Esai</strong>. Klik tombol <strong>Koreksi</strong> pada siswa yang telah selesai untuk memberikan skor esai secara manual.
 </div>
 @endif
 
@@ -103,9 +103,12 @@
             <tbody>
                 @forelse($siswas as $idx => $s)
                 @php
-                    $waktuSelesai = $s->waktu_selesai ?? $s->selesai_pada ?? $s->updated_at ?? null;
-                    $pelanggaran = $s->jumlah_pelanggaran ?? $s->pelanggaran ?? 0;
-                    $nilaiAkhir = $s->nilai ?? $s->nilai_akhir ?? $s->skor ?? 0;
+                    $waktuSelesai = $s->selesai_pada ?? $s->waktu_selesai ?? $s->updated_at ?? null;
+                    $pelanggaran = $s->pelanggaran_tab ?? $s->jumlah_pelanggaran ?? 0;
+                    $nilaiAkhir = $s->nilai_akhir ?? $s->nilai ?? null;
+                    $nilaiPg = $s->nilai_pg ?? 0;
+                    $nilaiTampil = $nilaiAkhir ?? $nilaiPg;
+                    $perluKoreksi = ($s->status === 'selesai' && $adaEsai && $nilaiAkhir === null);
                 @endphp
                 <tr>
                     <td>{{ $idx + 1 }}</td>
@@ -132,16 +135,22 @@
                     </td>
                     <td class="text-center">
                         @if($s->status === 'selesai')
-                            <span class="fw-bold fs-6 {{ $nilaiAkhir >= 75 ? 'text-success' : 'text-danger' }}">
-                                {{ $nilaiAkhir }}
-                            </span>
+                            @if($perluKoreksi)
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="Skor PG sementara: {{ $nilaiPg }}">
+                                    <i class="bi bi-pencil-fill me-1"></i> Perlu Koreksi (PG: {{ $nilaiPg }})
+                                </span>
+                            @else
+                                <span class="fw-bold fs-6 {{ $nilaiTampil >= 75 ? 'text-success' : 'text-danger' }}">
+                                    {{ $nilaiTampil }}
+                                </span>
+                            @endif
                         @else
                             <span class="text-muted">-</span>
                         @endif
                     </td>
                     <td class="text-end">
                         @if($s->sesi_id)
-                            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold"
+                            <button type="button" class="btn btn-sm {{ $perluKoreksi ? 'btn-warning text-dark' : 'btn-outline-primary' }} fw-semibold"
                                     data-bs-toggle="modal" data-bs-target="#koreksiModal{{ $s->sesi_id }}">
                                 <i class="bi bi-pencil-square me-1"></i> {{ $adaEsai ? 'Koreksi' : 'Detail' }}
                             </button>
@@ -174,6 +183,7 @@
     @if($s->sesi_id)
     @php
         $jawabanSiswa = ($jawabansBySesi->get($s->sesi_id) ?? collect())->keyBy('ujian_soal_id');
+        $nilaiModal = $s->nilai_akhir ?? $s->nilai_pg ?? $s->nilai ?? 0;
     @endphp
     <div class="modal fade" id="koreksiModal{{ $s->sesi_id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -182,7 +192,13 @@
                 <div class="modal-header py-2 bg-light">
                     <div>
                         <h6 class="modal-title fw-bold mb-0">Lembar Jawaban: {{ $s->nama_siswa }}</h6>
-                        <small class="text-muted">Nilai Saat Ini: <strong>{{ $s->nilai ?? 0 }}</strong> (Total Bobot Soal: {{ $totalBobot }})</small>
+                        <small class="text-muted">
+                            Nilai Saat Ini: <strong>{{ $nilaiModal }}</strong>
+                            @if($adaEsai && $s->nilai_akhir === null)
+                                <span class="text-warning-emphasis">(Skor PG sementara, belum dikoreksi esai)</span>
+                            @endif
+                            • Total Bobot Soal: {{ $totalBobot }}
+                        </small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
@@ -191,7 +207,9 @@
                     @foreach($soals as $no => $soal)
                         @php
                             $jwb = $jawabanSiswa->get($soal->id);
-                            $isiJawaban = $jwb ? $jwb->jawaban : null;
+                            $isiJawabanPg = $jwb ? ($jwb->jawaban_pg ?? $jwb->jawaban ?? null) : null;
+                            $isiJawabanEsai = $jwb ? ($jwb->jawaban_esai ?? $jwb->jawaban ?? null) : null;
+                            $skorSaatIni = $jwb ? ($jwb->skor_esai ?? $jwb->skor ?? 0) : 0;
                         @endphp
                         <div class="border rounded p-3 mb-3 {{ $soal->tipe_soal === 'esai' ? 'bg-warning-subtle border-warning' : 'bg-white' }}">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -203,12 +221,12 @@
 
                             @if($soal->tipe_soal === 'pg')
                                 @php
-                                    $isBenar = $isiJawaban && strtoupper($isiJawaban) === strtoupper($soal->kunci_jawaban);
+                                    $isBenar = $isiJawabanPg && strtoupper($isiJawabanPg) === strtoupper($soal->kunci_jawaban);
                                 @endphp
                                 <div class="small">
                                     Jawaban Siswa:
                                     <strong class="{{ $isBenar ? 'text-success' : 'text-danger' }}">
-                                        {{ $isiJawaban ?: 'Tidak Dijawab' }}
+                                        {{ $isiJawabanPg ?: 'Tidak Dijawab' }}
                                     </strong>
                                     • Kunci: <strong class="text-success">{{ $soal->kunci_jawaban }}</strong>
                                     @if($isBenar)
@@ -221,7 +239,7 @@
                                 <div class="mb-2">
                                     <div class="small text-muted fw-semibold mb-1">Jawaban Esai Siswa:</div>
                                     <div class="p-2 bg-white border rounded small" style="white-space: pre-line; min-height: 55px;">
-                                        {{ $isiJawaban ?: '(Siswa tidak mengisi jawaban esai)' }}
+                                        {{ $isiJawabanEsai ?: '(Siswa tidak mengisi jawaban esai)' }}
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
@@ -233,7 +251,7 @@
                                            step="0.5"
                                            min="0"
                                            max="{{ $soal->bobot }}"
-                                           value="{{ $jwb->skor ?? 0 }}"
+                                           value="{{ $skorSaatIni }}"
                                            required>
                                 </div>
                             @endif

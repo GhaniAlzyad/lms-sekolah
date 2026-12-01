@@ -4,7 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk — LMS ARROJA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
         body {
             min-height: 100vh;
@@ -14,7 +18,7 @@
                 radial-gradient(at 85% 85%, rgba(245, 158, 11, 0.16) 0px, transparent 50%),
                 radial-gradient(at 80% 10%, rgba(13, 80, 60, 0.14) 0px, transparent 45%),
                 url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230d503c' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -29,7 +33,7 @@
             background: #ffffff;
         }
         .brand-panel {
-            background: linear-gradient(145deg, #0d503c 0%, #157347 55%, #198754 100%);
+            background: linear-gradient(145deg, #064e3b 0%, #0f5132 55%, #198754 100%);
             color: #ffffff;
             position: relative;
             overflow: hidden;
@@ -79,9 +83,10 @@
             background-color: #f8fafc;
             border-color: #cbd5e1;
             border-radius: 0.6rem;
+            color: #0f5132;
         }
         .btn-login {
-            background: linear-gradient(135deg, #157347 0%, #198754 100%);
+            background: linear-gradient(135deg, #0f5132 0%, #198754 100%);
             border: none;
             border-radius: 0.65rem;
             padding: 0.72rem;
@@ -90,7 +95,7 @@
             transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
         .btn-login:hover {
-            background: linear-gradient(135deg, #115c39 0%, #157347 100%);
+            background: linear-gradient(135deg, #064e3b 0%, #157347 100%);
             transform: translateY(-1px);
             box-shadow: 0 8px 20px rgba(25, 135, 84, 0.28);
         }
@@ -108,7 +113,7 @@
         <div class="col-md-5 brand-panel d-flex flex-column justify-content-between">
             <div class="position-relative z-1">
                 <span class="badge bg-warning text-dark fw-semibold px-3 py-2 rounded-pill mb-3">
-                    🏫 MTs & MA ARROJA
+                    <i class="bi bi-building-fill me-1"></i> MTs & MA ARROJA
                 </span>
                 <h2 class="fw-bold mb-2">LMS ARROJA</h2>
                 <p class="text-white-50 small mb-4">
@@ -117,15 +122,15 @@
 
                 <div class="d-none d-md-grid gap-2 mt-4">
                     <div class="feature-pill d-flex align-items-center gap-2">
-                        <span>📚</span>
+                        <i class="bi bi-journal-bookmark-fill text-warning"></i>
                         <span>Materi & Tugas Terstruktur</span>
                     </div>
                     <div class="feature-pill d-flex align-items-center gap-2">
-                        <span>🖥️</span>
+                        <i class="bi bi-pc-display text-warning"></i>
                         <span>Ujian Berbasis Komputer (CBT)</span>
                     </div>
                     <div class="feature-pill d-flex align-items-center gap-2">
-                        <span>📊</span>
+                        <i class="bi bi-graph-up-arrow text-warning"></i>
                         <span>Rekap Presensi & Nilai Real-Time</span>
                     </div>
                 </div>
@@ -139,30 +144,30 @@
         {{-- Kolom Kanan: Form Login --}}
         <div class="col-md-7 form-panel d-flex flex-column justify-content-center">
             <div class="mb-4">
-                <h4 class="fw-bold text-dark mb-1">Selamat Datang 👋</h4>
+                <h4 class="fw-bold text-dark mb-1">Selamat Datang</h4>
                 <p class="text-muted small mb-0">Silakan masuk menggunakan nomor induk dan kata sandi akun Anda.</p>
             </div>
 
             {{-- Notifikasi Error Login --}}
             @if ($errors->any())
                 <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
-                    ⚠️ {{ $errors->first() }}
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ $errors->first() }}
                 </div>
             @endif
 
             @if (session('error'))
                 <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
-                    ⚠️ {{ session('error') }}
+                    <i class="bi bi-shield-exclamation me-1"></i> {{ session('error') }}
                 </div>
             @endif
 
             @if (session('success'))
                 <div class="alert alert-success py-2 px-3 small rounded-3 mb-3">
-                    ✅ {{ session('success') }}
+                    <i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}
                 </div>
             @endif
 
-            <form action="{{ route('login.post') }}" method="POST">
+            <form action="{{ route('login.post') }}" method="POST" autocomplete="on">
                 @csrf
 
                 <div class="mb-3">
@@ -170,13 +175,15 @@
                         NISN / NUPTK / Username
                     </label>
                     <div class="input-group">
-                        <span class="input-group-text">🪪</span>
+                        <span class="input-group-text"><i class="bi bi-person-vcard-fill"></i></span>
                         <input type="text"
                                id="nomor_induk"
                                name="nomor_induk"
                                class="form-control @error('nomor_induk') is-invalid @enderror"
                                value="{{ old('nomor_induk') }}"
                                placeholder="Masukkan Nomor Induk"
+                               maxlength="150"
+                               autocomplete="username"
                                required
                                autofocus>
                     </div>
@@ -187,29 +194,31 @@
                         Kata Sandi
                     </label>
                     <div class="input-group">
-                        <span class="input-group-text">🔒</span>
+                        <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
                         <input type="password"
                                id="password"
                                name="password"
                                class="form-control"
                                placeholder="••••••••"
+                               maxlength="255"
+                               autocomplete="current-password"
                                required>
                         <button type="button" class="btn btn-outline-secondary border-start-0"
                                 style="border-color: #cbd5e1; border-radius: 0 0.6rem 0.6rem 0;"
                                 onclick="togglePassword()" title="Tampilkan / Sembunyikan Sandi">
-                            <span id="eyeIcon">👁️</span>
+                            <i class="bi bi-eye-fill" id="eyeIcon"></i>
                         </button>
                     </div>
                 </div>
 
                 <button type="submit" class="btn btn-success btn-login w-100 text-white">
-                    Masuk ke Kelas →
+                    Masuk ke Kelas <i class="bi bi-arrow-right ms-1"></i>
                 </button>
             </form>
 
             <div class="text-center mt-4 pt-2">
                 <small class="text-muted">
-                    Lupa kata sandi? Hubungi Admin Sekolah untuk reset akun.
+                    <i class="bi bi-shield-lock-fill text-success me-1"></i> Dilindungi enkripsi sesi • Lupa sandi? Hubungi Admin Sekolah.
                 </small>
             </div>
         </div>
@@ -222,10 +231,12 @@ function togglePassword() {
     const icon = document.getElementById('eyeIcon');
     if (input.type === 'password') {
         input.type = 'text';
-        icon.textContent = '🙈';
+        icon.classList.remove('bi-eye-fill');
+        icon.classList.add('bi-eye-slash-fill');
     } else {
         input.type = 'password';
-        icon.textContent = '👁️';
+        icon.classList.remove('bi-eye-slash-fill');
+        icon.classList.add('bi-eye-fill');
     }
 }
 </script>

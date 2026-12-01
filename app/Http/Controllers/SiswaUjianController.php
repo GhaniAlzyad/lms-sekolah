@@ -44,12 +44,10 @@ class SiswaUjianController extends Controller
             ->where('siswa_id', Auth::id())
             ->first();
 
-        // Jika sudah selesai, arahkan ke halaman hasil/ringkasan
         if ($sesi && $sesi->status === 'selesai') {
             return redirect()->route('siswa.ujian.hasil', $ujianId);
         }
 
-        // Jika belum punya sesi, validasi jendela waktu ujian
         if (!$sesi) {
             if ($now->lt($waktuMulai)) {
                 return back()->with('error', 'Ujian belum dimulai. Jadwal mulai: ' . $waktuMulai->format('d M Y, H:i') . ' WIB.');
@@ -58,7 +56,6 @@ class SiswaUjianController extends Controller
                 return back()->with('error', 'Waktu pelaksanaan ujian ini sudah berakhir.');
             }
 
-            // Hitung batas waktu (mulai + durasi, tidak boleh melebihi waktu_selesai ujian)
             $batasDurasi = $now->copy()->addMinutes($ujian->durasi_menit);
             $batasWaktu = $batasDurasi->gt($waktuSelesai) ? $waktuSelesai : $batasDurasi;
 
@@ -74,7 +71,6 @@ class SiswaUjianController extends Controller
 
             $sesi = DB::table('ujian_sesis')->where('id', $sesiId)->first();
         } else {
-            // Jika sesi masih 'mengerjakan' tapi batas_waktu sudah lewat, otomatis selesaikan
             $batasWaktu = Carbon::parse($sesi->batas_waktu, 'Asia/Jakarta');
             if ($now->gte($batasWaktu)) {
                 $this->prosesSelesaiUjian($sesi, $ujian);
@@ -83,14 +79,13 @@ class SiswaUjianController extends Controller
             }
         }
 
-        // Ambil soal tanpa kunci_jawaban agar tidak terbaca lewat Inspect Element
-        $soalsQuery = DB::table('ujian_soals')
+        // Ambil soal TANPA kunci_jawaban agar tidak bocor di DOM/Network
+        $soals = DB::table('ujian_soals')
             ->where('ujian_id', $ujianId)
-            ->select('id', 'tipe_soal', 'pertanyaan', 'gambar', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'bobot');
+            ->select('id', 'tipe_soal', 'pertanyaan', 'gambar', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'bobot')
+            ->orderBy('id', 'asc')
+            ->get();
 
-        $soals = $soalsQuery->orderBy('id', 'asc')->get();
-
-        // Acak urutan soal secara konsisten per siswa berdasarkan ID sesi
         if ($ujian->acak_soal) {
             $soalsArray = $soals->all();
             mt_srand($sesi->id);
@@ -99,7 +94,6 @@ class SiswaUjianController extends Controller
             $soals = collect($soalsArray);
         }
 
-        // Ambil jawaban yang sudah tersimpan sebelumnya (jika siswa refresh/lanjut)
         $jawabanTersimpan = DB::table('ujian_jawabans')
             ->where('ujian_sesi_id', $sesi->id)
             ->get()
@@ -113,6 +107,11 @@ class SiswaUjianController extends Controller
     // 2. Auto-Save Jawaban per Soal via Fetch JSON
     public function simpanJawaban(Request $request, $ujianId)
     {
+        $ujian = $this->getUjianUntukSiswa($ujianId);
+        if (!$ujian) {
+            return response()->json(['status' => 'forbidden'], 403);
+        }
+
         $sesi = DB::table('ujian_sesis')
             ->where('ujian_id', $ujianId)
             ->where('siswa_id', Auth::id())
@@ -124,18 +123,17 @@ class SiswaUjianController extends Controller
         }
 
         $now = Carbon::now('Asia/Jakarta');
-        // Beri toleransi keterlambatan jaringan 15 detik
         if ($now->gt(Carbon::parse($sesi->batas_waktu, 'Asia/Jakarta')->addSeconds(15))) {
+            $this->prosesSelesaiUjian($sesi, $ujian);
             return response()->json(['status' => 'timeout'], 403);
         }
 
         $request->validate([
             'soal_id'      => 'required|integer',
             'jawaban_pg'   => 'nullable|in:A,B,C,D,E',
-            'jawaban_esai' => 'nullable|string',
+            'jawaban_esai' => 'nullable|string|max:20000',
         ]);
 
-        // Pastikan soal benar-benar milik ujian ini
         $soal = DB::table('ujian_soals')
             ->where('id', $request->soal_id)
             ->where('ujian_id', $ujianId)
@@ -147,22 +145,29 @@ class SiswaUjianController extends Controller
 
         $isBenar = null;
         if ($soal->tipe_soal === 'pg' && $request->filled('jawaban_pg')) {
-            $isBenar = ($request->jawaban_pg === $soal->kunci_jawaban);
+            $isBenar = (strtoupper($request->jawaban_pg) === strtoupper((string) $soal->kunci_jawaban));
         }
 
-        DB::table('ujian_jawabans')->updateOrInsert(
-            [
-                'ujian_sesi_id' => $sesi->id,
-                'ujian_soal_id' => $soal->id,
-            ],
-            [
-                'jawaban_pg'   => $soal->tipe_soal === 'pg' ? $request->jawaban_pg : null,
-                'jawaban_esai' => $soal->tipe_soal === 'esai' ? $request->jawaban_esai : null,
-                'is_benar'     => $isBenar,
-                'updated_at'   => $now->toDateTimeString(),
-                'created_at'   => $now->toDateTimeString(),
-            ]
-        );
+        $existing = DB::table('ujian_jawabans')
+            ->where('ujian_sesi_id', $sesi->id)
+            ->where('ujian_soal_id', $soal->id)
+            ->first();
+
+        $payload = [
+            'jawaban_pg'   => $soal->tipe_soal === 'pg' ? $request->jawaban_pg : null,
+            'jawaban_esai' => $soal->tipe_soal === 'esai' ? $request->jawaban_esai : null,
+            'is_benar'     => $isBenar,
+            'updated_at'   => $now->toDateTimeString(),
+        ];
+
+        if ($existing) {
+            DB::table('ujian_jawabans')->where('id', $existing->id)->update($payload);
+        } else {
+            $payload['ujian_sesi_id'] = $sesi->id;
+            $payload['ujian_soal_id'] = $soal->id;
+            $payload['created_at']    = $now->toDateTimeString();
+            DB::table('ujian_jawabans')->insert($payload);
+        }
 
         return response()->json(['status' => 'saved']);
     }
@@ -205,44 +210,45 @@ class SiswaUjianController extends Controller
             ->with('success', 'Ujian telah selesai dan jawabanmu berhasil dikumpulkan.');
     }
 
-    // Helper: Kalkulasi Skor PG & Tutup Sesi
+    // Helper: Kalkulasi Skor PG & Tutup Sesi secara Atomik
     private function prosesSelesaiUjian($sesi, $ujian)
     {
-        $soals = DB::table('ujian_soals')->where('ujian_id', $ujian->id)->get();
-        $jawabans = DB::table('ujian_jawabans')
-            ->where('ujian_sesi_id', $sesi->id)
-            ->get()
-            ->keyBy('ujian_soal_id');
+        DB::transaction(function () use ($sesi, $ujian) {
+            $soals = DB::table('ujian_soals')->where('ujian_id', $ujian->id)->get();
+            $jawabans = DB::table('ujian_jawabans')
+                ->where('ujian_sesi_id', $sesi->id)
+                ->get()
+                ->keyBy('ujian_soal_id');
 
-        $totalBobotSemua = $soals->sum('bobot');
-        $poinPgDidapat = 0;
-        $adaEsai = false;
+            $totalBobotSemua = $soals->sum('bobot');
+            $poinPgDidapat = 0;
+            $adaEsai = false;
 
-        foreach ($soals as $soal) {
-            if ($soal->tipe_soal === 'esai') {
-                $adaEsai = true;
-                continue;
+            foreach ($soals as $soal) {
+                if ($soal->tipe_soal === 'esai') {
+                    $adaEsai = true;
+                    continue;
+                }
+
+                $jwb = $jawabans->get($soal->id);
+                if ($jwb && $jwb->jawaban_pg && strtoupper($jwb->jawaban_pg) === strtoupper((string) $soal->kunci_jawaban)) {
+                    $poinPgDidapat += $soal->bobot;
+                    DB::table('ujian_jawabans')->where('id', $jwb->id)->update(['is_benar' => true]);
+                } elseif ($jwb) {
+                    DB::table('ujian_jawabans')->where('id', $jwb->id)->update(['is_benar' => false]);
+                }
             }
 
-            $jwb = $jawabans->get($soal->id);
-            if ($jwb && $jwb->jawaban_pg && $jwb->jawaban_pg === $soal->kunci_jawaban) {
-                $poinPgDidapat += $soal->bobot;
-                DB::table('ujian_jawabans')->where('id', $jwb->id)->update(['is_benar' => true]);
-            } elseif ($jwb) {
-                DB::table('ujian_jawabans')->where('id', $jwb->id)->update(['is_benar' => false]);
-            }
-        }
+            $nilaiPg = $totalBobotSemua > 0 ? round(($poinPgDidapat / $totalBobotSemua) * 100, 2) : 0;
 
-        // Skala nilai 0 - 100 berdasarkan bobot
-        $nilaiPg = $totalBobotSemua > 0 ? round(($poinPgDidapat / $totalBobotSemua) * 100, 2) : 0;
-
-        DB::table('ujian_sesis')->where('id', $sesi->id)->update([
-            'status'      => 'selesai',
-            'selesai_pada'=> Carbon::now('Asia/Jakarta')->toDateTimeString(),
-            'nilai_pg'    => $nilaiPg,
-            'nilai_akhir' => $adaEsai ? null : $nilaiPg, // Jika ada esai, nilai_akhir menunggu koreksi guru
-            'updated_at'  => Carbon::now('Asia/Jakarta')->toDateTimeString(),
-        ]);
+            DB::table('ujian_sesis')->where('id', $sesi->id)->update([
+                'status'       => 'selesai',
+                'selesai_pada' => Carbon::now('Asia/Jakarta')->toDateTimeString(),
+                'nilai_pg'     => $nilaiPg,
+                'nilai_akhir'  => $adaEsai ? null : $nilaiPg,
+                'updated_at'   => Carbon::now('Asia/Jakarta')->toDateTimeString(),
+            ]);
+        });
     }
 
     // 5. Halaman Ringkasan Setelah Ujian Selesai

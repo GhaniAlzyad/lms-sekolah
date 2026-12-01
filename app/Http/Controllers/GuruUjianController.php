@@ -409,6 +409,9 @@ class GuruUjianController extends Controller
         $skorInput = $request->input('skor_esai', []);
         $now = Carbon::now('Asia/Jakarta')->toDateTimeString();
 
+        $schema = DB::getSchemaBuilder();
+        $kolomSkorJwb = $schema->hasColumn('ujian_jawabans', 'skor_esai') ? 'skor_esai' : 'skor';
+
         foreach ($skorInput as $soalId => $nilaiDiberikan) {
             if (!isset($soals[$soalId]) || $soals[$soalId]->tipe_soal !== 'esai') {
                 continue;
@@ -426,15 +429,15 @@ class GuruUjianController extends Controller
                 DB::table('ujian_jawabans')
                     ->where('id', $cekJawaban->id)
                     ->update([
-                        'skor'       => $skorFix,
-                        'updated_at' => $now,
+                        $kolomSkorJwb => $skorFix,
+                        'updated_at'  => $now,
                     ]);
             } else {
                 DB::table('ujian_jawabans')->insert([
                     'ujian_sesi_id' => $sesiId,
                     'ujian_soal_id' => $soalId,
-                    'jawaban'       => null,
-                    'skor'          => $skorFix,
+                    'jawaban_esai'  => null,
+                    $kolomSkorJwb   => $skorFix,
                     'created_at'    => $now,
                     'updated_at'    => $now,
                 ]);
@@ -453,19 +456,21 @@ class GuruUjianController extends Controller
             if (!$jwb) continue;
 
             if ($soal->tipe_soal === 'pg') {
-                if (strtoupper((string) $jwb->jawaban) === strtoupper((string) $soal->kunci_jawaban)) {
+                $jwbPg = $jwb->jawaban_pg ?? $jwb->jawaban ?? null;
+                if ($jwbPg && strtoupper((string) $jwbPg) === strtoupper((string) $soal->kunci_jawaban)) {
                     $poinDiperoleh += (float) $soal->bobot;
                 }
             } else {
-                $poinDiperoleh += (float) ($jwb->skor ?? 0);
+                $poinDiperoleh += (float) ($jwb->{$kolomSkorJwb} ?? 0);
             }
         }
 
         $nilaiAkhir = $totalBobot > 0 ? round(($poinDiperoleh / $totalBobot) * 100, 2) : 0;
+        $kolomNilaiSesi = $schema->hasColumn('ujian_sesis', 'nilai_akhir') ? 'nilai_akhir' : 'nilai';
 
         DB::table('ujian_sesis')->where('id', $sesiId)->update([
-            'nilai'      => $nilaiAkhir,
-            'updated_at' => $now,
+            $kolomNilaiSesi => $nilaiAkhir,
+            'updated_at'     => $now,
         ]);
 
         return back()->with('success', "Skor esai berhasil disimpan. Nilai akhir diperbarui menjadi {$nilaiAkhir}.");
